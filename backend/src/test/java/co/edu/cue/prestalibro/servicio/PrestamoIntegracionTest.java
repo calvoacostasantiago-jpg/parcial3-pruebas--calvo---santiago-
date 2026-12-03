@@ -2,7 +2,7 @@
 package co.edu.cue.prestalibro.servicio;
 
 import static org.assertj.core.api.Assertions.assertThat;
-
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import co.edu.cue.prestalibro.modelo.Estudiante;
 import co.edu.cue.prestalibro.modelo.Libro;
 import co.edu.cue.prestalibro.repositorio.EstudianteRepositorio;
@@ -42,6 +42,41 @@ class PrestamoIntegracionTest {
         assertThat(prestamos.findById(prestamo.id())).isPresent();
         assertThat(libros.findById(tunel.getId()).orElseThrow().getEjemplaresDisponibles()).isEqualTo(1);
     }
+
+    @Test
+void prestamoServicioCalculadoraMulta() {
+    // 1. PREPARAR: crear el estudiante y cuatro libros.
+    Estudiante estudiante = crearEstudiante("Juan Pérez");
+
+    Libro libro1 = crearLibro("Libro 1", 1);
+    Libro libro2 = crearLibro("Libro 2", 1);
+    Libro libro3 = crearLibro("Libro 3", 1);
+    Libro libro4 = crearLibro("Libro 4", 1);
+
+    LocalDate fecha = LocalDate.of(2026, 12, 1);
+
+    // Registrar tres préstamos activos.
+    servicio.prestar(estudiante.getId(), libro1.getId(), fecha);
+    servicio.prestar(estudiante.getId(), libro2.getId(), fecha);
+    servicio.prestar(estudiante.getId(), libro3.getId(), fecha);
+
+    // 2. ACTUAR Y COMPROBAR: intentar el cuarto préstamo.
+    assertThatThrownBy(
+        () -> servicio.prestar(
+            estudiante.getId(), libro4.getId(), fecha
+        )
+    )
+        .isInstanceOf(OperacionNoPermitidaException.class)
+        .hasMessage("El estudiante ya tiene 3 préstamos activos");
+
+    // 3. COMPROBAR: siguen existiendo tres préstamos activos.
+    assertThat(
+        prestamos.countByEstudianteIdAndFechaDevolucionIsNull(
+            estudiante.getId()
+        )
+    ).isEqualTo(3L);
+}
+
 
     private Estudiante crearEstudiante(String nombre) {
         return estudiantes.save(new Estudiante("cod-" + nombre, nombre));
