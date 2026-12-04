@@ -30,7 +30,32 @@ class PrestamoControllerTest {
 
     @MockitoBean
     private PrestamoServicio servicio;
+    
+// 2.4 libre elección: agregar un test que verifique que una fecha con formato inválido devuelva 400 sin llamar al servicio.
+    
+@Test
+void rechazaFechaConFormatoInvalido() throws Exception {
+    String json = """
+            {
+                "estudianteId": 1,
+                "libroId": 4,
+                "fechaPrestamo": "01/12/2026"
+            }
+            """;
 
+    mockMvc.perform(
+                post("/api/prestamos")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(json)
+            )
+            .andExpect(status().isBadRequest())
+            .andExpect(
+                jsonPath("$.mensaje")
+                    .value("El cuerpo de la petición no es válido")
+            );
+
+    verifyNoInteractions(servicio);
+}
 
     @Test
     void listaLosPrestamosActivos() throws Exception {
